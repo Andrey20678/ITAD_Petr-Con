@@ -33,6 +33,7 @@ flowchart TD
     RawHour["raw <br/> hour.csv <br/> 17 379 строк"]
     RawDay["raw <br/> day.csv <br/> 731 строка"]
     Staging["staging <br/> staging.parquet <br/> 17 379 строк"]
+    Quarantine["staging (карантин) <br/> quarantine.parquet <br/> 0 строк"]
     Mart["mart <br/> hourly.parquet <br/> 17 379 строк"]
     Base["DuckDB (temp table) <br/> analysis_base <br/> 17 379 строк"]
     Overall["DuckDB (temp table) <br/> overall_metrics <br/> 1 строка"]
@@ -43,6 +44,7 @@ flowchart TD
     Source -->|Загрузка в raw| RawHour
     DaySource -->|Загрузка в raw| RawDay
     RawHour -->|Проверка схемы, ключа и добавление флага домена погоды| Staging
+    RawHour -->|Отсев критических нарушений (0 строк)| Quarantine
     RawDay -->|Сверка дневных сумм с почасовыми| Staging
     Staging -->|Отбор 17 полей и переименование bad_weather_flag| Mart
     RawDay -->|Сверка дневной согласованности| Mart
@@ -56,14 +58,15 @@ flowchart TD
 | Переход                                    | Реализация и существующие проверки                                                                                                                                                                                                                                                                                                 |
 |--------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Источник --> `raw`                         | Загрузка файлов `hour.csv` и `day.csv` выполняется в DAG `airflow/dags/ingest_raw.py` (логическая дата `2026-11-02`).                                                                                                                                                                                                              |
-| `raw` --> `staging`                        | Правила качества применяются в `notebooks/profile_quality.ipynb`. Проверка подтверждает сохранение всех `17 379` строк без карантина, уникальность ключа `(dteday, hr)`, отсутствие критических нарушений, согласованность `cnt = casual + registered` и совпадение дневных сумм с `day.csv` (`731` день).                          |
-| `staging` --> `mart` | В ноутбуке `notebooks/build_mart.ipynb` из `staging.parquet` отбираются 17 целевых полей, исключается порядковый номер `instant`, а флаг `quality_weathersit_in_domain_violated` переименовывается в `bad_weather_flag`. Пройдены все проверки схемы, типов, диапазонов и сверки с `day.csv`; в S3 сохранено `17 379` строк. |
+| `raw` --> `staging` и `quarantine`         | Правила качества применяются в `notebooks/profile_quality.ipynb`. Проверка подтверждает сохранение всех `17 379` строк без карантина (`17 379 = 17 379 + 0`), уникальность ключа `(dteday, hr)`, отсутствие критических нарушений, согласованность `cnt = casual + registered` и совпадение дневных сумм с `day.csv` (`731` день). |
+| `staging` --> `mart`                       | В ноутбуке `notebooks/build_mart.ipynb` из `staging.parquet` отбираются 17 целевых полей, исключается порядковый номер `instant`, а флаг `quality_weathersit_in_domain_violated` переименовывается в `bad_weather_flag`. Пройдены все проверки схемы, типов, диапазонов и сверки с `day.csv`; в S3 сохранено `17 379` строк.         |
 | `mart` --> `analysis_base` --> результаты | В ноутбуке `notebooks/calculate_metrics.ipynb` ячейка M03 формирует `analysis_base` за `[2011-01-01, 2013-01-01)`. M04 считает общий итог, M05 — почасовую группировку с оконной долей, M06 — срез по сезону и часу и выборку значений `cnt`. M07 сверяет суммы наблюдений, прокатов, среднее и долю `casual` (4 из 4 проверок).   |
 
-| Датасет   | Путь                                                                       |
-|-----------|----------------------------------------------------------------------------|
-| `staging` | `s3://staging/bike_sharing/source_ingested_on=2026-11-02/staging.parquet`  |
-| `mart`    | `s3://mart/bike_sharing/source_ingested_on=2026-11-02/hourly.parquet`      |
+| Датасет      | Путь                                                                          |
+|--------------|-------------------------------------------------------------------------------|
+| `staging`    | `s3://staging/bike_sharing/source_ingested_on=2026-11-02/staging.parquet`     |
+| `quarantine` | `s3://staging/bike_sharing/source_ingested_on=2026-11-02/quarantine.parquet`  |
+| `mart`       | `s3://mart/bike_sharing/source_ingested_on=2026-11-02/hourly.parquet`         |
 
 ## Маршрут данных для выбранного значения метрики
 
