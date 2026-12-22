@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Неизменяемые снимки почасовых и дневных данных Bike Sharing для одной даты загрузки.
+    tables:
+      - name: hour
+        identifier: hour
+        tags: [raw]
+        description: Почасовые записи о прокате велосипедов Capital Bikeshare за 2011–2012 гг.
+        config:
+          meta:
+            external_location: read_csv_auto('s3://raw/bike_sharing/ingested_on={{ var("source_ingested_on") }}/hour.csv', header = true, hive_partitioning = false)
+      - name: day
+        identifier: day
+        tags: [raw]
+        description: Дневные агрегаты проката велосипедов Capital Bikeshare за 2011–2012 гг.
+        config:
+          meta:
+            external_location: read_csv_auto('s3://raw/bike_sharing/ingested_on={{ var("source_ingested_on") }}/day.csv', header = true, hive_partitioning = false)
