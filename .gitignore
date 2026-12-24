@@ -1,5 +1,5 @@
 .env
-dbt/profiles.yml
+dbt/.user.yml
 .idea/
 .venv/
 __pycache__/
@@ -13,3 +13,4 @@ dbt/target/
 dbt/logs/
 *.log
 .DS_Store
+.ipynb_checkpoints/

@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: staging
+    description: Почасовые наблюдения, которые прошли критические правила качества ЛР № 3.
+    columns:
+      - name: dteday
+        data_tests: [not_null]
+      - name: hr
+        data_tests: [not_null]
+      - name: cnt
+        data_tests: [not_null]
+  - name: quarantine
+    description: Одна строка на исключённую запись с указанием всех её причин.
+  - name: day_reference
+    description: Дневные агрегаты из day.csv для проверки согласованности сумм.
+    columns:
+      - name: dteday
+        data_tests: [not_null, unique]
+  - name: hourly
+    description: Подготовленная витрина почасового спроса (17 полей без технического индекса instant).
+    columns:
+      - name: dteday
+        data_tests: [not_null]
+      - name: hr
+        data_tests: [not_null]
+  - name: overall_metrics
+    description: Итоги спроса и доли сегментов пользователей за весь период 2011–2012 гг.
+  - name: hourly_metrics
+    description: Метрики спроса, размеры групп и оконная доля прокатов по часу суток.
+  - name: segment_metrics
+    description: Метрики спроса и доли сегментов пользователей по сезону и часу суток.
+  - name: distribution_values
+    description: Отдельные значения почасового спроса cnt для гистограммы ЛР № 7.
