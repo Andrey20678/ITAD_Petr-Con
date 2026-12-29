@@ -1,0 +1,17 @@
+select
+    dteday,
+    season,
+    yr,
+    mnth,
+    holiday,
+    weekday,
+    workingday,
+    weathersit,
+    temp,
+    atemp,
+    hum,
+    windspeed,
+    casual,
+    registered,
+    cnt
+from {{ source('raw', 'day') }}
